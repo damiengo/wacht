@@ -1,0 +1,56 @@
+name: Veille de prix
+
+on:
+  schedule:
+    # Toutes les heures à :17 UTC (GitHub peut décaler de quelques minutes).
+    - cron: "17 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-watch
+  cancel-in-progress: false
+
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Relever le prix
+        env:
+          # Secrets du dépôt (Settings > Secrets and variables > Actions)
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          ALERT_BELOW_EUR: ${{ vars.ALERT_BELOW_EUR }}
+        run: python3 watch.py
+
+      - name: Publier le relevé
+        run: |
+          git config user.name "price-watch"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history.jsonl report.html
+          if [ -f changes.jsonl ]; then git add changes.jsonl; fi
+          if git diff --cached --quiet; then
+            echo "Aucun changement à publier."
+          else
+            git commit -m "relevé $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
+
+      - name: Signaler un échec sans e-mail
+        if: failure()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          if [ -n "$NTFY_TOPIC" ]; then
+            curl -s -X POST \
+              -H "Title: Veille de prix en echec" \
+              -d "Le relevé a échoué. Voir l'onglet Actions du dépôt." \
+              "https://ntfy.sh/$NTFY_TOPIC" || true
+          fi
