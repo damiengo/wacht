@@ -2,8 +2,10 @@ name: Veille de prix
 
 on:
   schedule:
-    # Toutes les heures à :17 UTC (GitHub peut décaler de quelques minutes).
-    - cron: "17 * * * *"
+    # Toutes les 2 heures, à minute 0 (GitHub planifie en UTC).
+    # Le changement d'heure ne modifie pas la cadence : seules les heures
+    # locales des relevés se décalent d'une heure en été.
+    - cron: "0 */2 * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -16,6 +18,11 @@ concurrency:
 jobs:
   releve:
     runs-on: ubuntu-latest
+    env:
+      # Secret : Settings > Secrets and variables > Actions > Secrets
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      # Variable : même écran, onglet "Variables"
+      ALERT_BELOW_EUR: ${{ vars.ALERT_BELOW_EUR }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,10 +31,6 @@ jobs:
           python-version: "3.12"
 
       - name: Relever le prix
-        env:
-          # Secrets du dépôt (Settings > Secrets and variables > Actions)
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          ALERT_BELOW_EUR: ${{ vars.ALERT_BELOW_EUR }}
         run: python3 watch.py
 
       - name: Publier le relevé
@@ -45,8 +48,6 @@ jobs:
 
       - name: Signaler un échec sans e-mail
         if: failure()
-        env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           if [ -n "$NTFY_TOPIC" ]; then
             curl -s -X POST \

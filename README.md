@@ -49,7 +49,11 @@ python3 watch.py --report     # régénère le rapport sans relever
 ## Sans machine allumée : GitHub Actions
 
 Le dossier contient `.github/workflows/price.yml` : GitHub exécute le relevé
-toutes les heures dans le cloud, sans cron chez toi.
+**toutes les 2 heures** dans le cloud, sans cron chez toi.
+
+Le `cron` est exprimé en UTC (`0 */2 * * *`). Le changement d'heure ne modifie
+pas la cadence de 2 heures ; seules les heures locales des relevés se décalent
+d'une heure en été. Les exécutions sans nouveauté s'arrêtent sans committer.
 
 1. Crée un dépôt (public = gratuit et sans limite de minutes) et pousse ce dossier.
 2. **Settings → Actions → General → Workflow permissions** :
@@ -69,13 +73,38 @@ Bon à savoir :
 - Un commit par jour (relevé de routine) empêche GitHub de désactiver le
   planificateur après 60 jours d'inactivité sur un dépôt public.
 - Le planificateur GitHub peut retarder l'exécution de quelques minutes ; sans
-  importance pour un prix.
+  importance pour un prix. Pour changer la cadence, il suffit de modifier la
+  ligne `cron` (par ex. `0 8,14,20 * * *` pour trois relevés par jour, en UTC).
 - GitHub envoie un e-mail en cas d'échec par défaut. Tu peux désactiver ces
   notifications dans tes réglages GitHub ; le workflow prévoit aussi une alerte
   ntfy en cas d'échec.
 - Dépôt public : l'historique de prix est public (ce sont des prix affichés
   publiquement). Un dépôt privé consomme des minutes Actions (largement dans le
   quota gratuit) mais GitHub Pages privé nécessite un compte payant.
+
+## Secrets et variables : à quoi ça sert
+
+Un secret n'est **pas** un canal de notification : c'est une valeur de
+configuration chiffrée, stockée hors du dépôt et injectée dans le workflow au
+moment de l'exécution. C'est là qu'on met un mot de passe ou un identifiant
+qu'on ne veut ni dans le code, ni dans l'historique Git, ni dans les logs.
+
+| Type | Chiffré | Visible dans l'interface | À mettre ici |
+|---|---|---|---|
+| **Secret** | oui | non (illisible après enregistrement) | `NTFY_TOPIC` |
+| **Variable** | non | oui | `ALERT_BELOW_EUR` |
+
+Où : **Settings → Secrets and variables → Actions**, onglet *Secrets* pour les
+premiers, onglet *Variables* pour les seconds. Le workflow les lit via
+`${{ secrets.NOM }}` et `${{ vars.NOM }}` ; `watch.py` les récupère ensuite dans
+l'environnement (`os.environ`).
+
+Bonnes pratiques :
+
+- un secret ne peut plus être relu après enregistrement, seulement remplacé ;
+- GitHub masque les secrets dans les logs, mais ne les affiche jamais toi-même ;
+- les workflows de *pull requests* venant d'un fork n'ont pas accès aux secrets ;
+- ne mets jamais de mot de passe dans `config.json` ni dans un commit.
 
 ## Réglages (`config.json`)
 
