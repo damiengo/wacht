@@ -51,9 +51,11 @@ python3 watch.py --report     # régénère le rapport sans relever
 Le dossier contient `.github/workflows/price.yml` : GitHub exécute le relevé
 **toutes les 2 heures** dans le cloud, sans cron chez toi.
 
-Le `cron` est exprimé en UTC (`0 */2 * * *`). Le changement d'heure ne modifie
-pas la cadence de 2 heures ; seules les heures locales des relevés se décalent
-d'une heure en été. Les exécutions sans nouveauté s'arrêtent sans committer.
+Le `cron` est exprimé en UTC (`7 */2 * * *`). La minute 7 évite le sommet de
+l'heure, où le planificateur GitHub retarde ou abandonne le plus volontiers les
+exécutions. Le changement d'heure ne modifie pas la cadence de 2 heures ;
+seules les heures locales des relevés se décalent d'une heure en été. Les
+exécutions sans nouveauté s'arrêtent sans committer.
 
 1. Crée un dépôt (public = gratuit et sans limite de minutes) et pousse ce dossier.
 2. **Settings → Actions → General → Workflow permissions** :

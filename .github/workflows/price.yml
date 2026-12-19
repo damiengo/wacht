@@ -2,10 +2,12 @@ name: Veille de prix
 
 on:
   schedule:
-    # Toutes les 2 heures, à minute 0 (GitHub planifie en UTC).
+    # Toutes les 2 heures, à minute 7 (GitHub planifie en UTC).
+    # Minute non nulle volontaire : les créneaux à :00 sont les plus touchés
+    # par les retards/abandons du planificateur GitHub aux heures de pointe.
     # Le changement d'heure ne modifie pas la cadence : seules les heures
     # locales des relevés se décalent d'une heure en été.
-    - cron: "0 */2 * * *"
+    - cron: "7 */2 * * *"
   workflow_dispatch: {}
 
 permissions:
