@@ -764,7 +764,11 @@ def run_check(cfg: dict, notify_on_change: bool = True) -> int:
     cur = sample_from(product)
     history = read_jsonl(HISTORY_PATH)
 
-    changed = False
+    # Le code de sortie ne doit pas servir à signaler un changement de prix :
+    # GitHub Actions (comme la plupart des planificateurs) considère un code
+    # non nul comme un échec, saute la publication de l'historique, et le même
+    # changement est alors renotifié à chaque exécution. On sort donc en 0
+    # tant que le relevé a pu être effectué.
     recorded = False
     if should_record(history, cur, float(cfg.get("daily_snapshot_hours", 24))):
         prev = history[-1] if history else None
@@ -779,7 +783,6 @@ def run_check(cfg: dict, notify_on_change: bool = True) -> int:
             event = build_change(prev, cur)
             if event:
                 append_jsonl(CHANGES_PATH, event)
-                changed = True
                 for message in event["messages"]:
                     print("  changement — " + message)
                 if notify_on_change:
@@ -816,7 +819,7 @@ def run_check(cfg: dict, notify_on_change: bool = True) -> int:
 
     build_report(cfg, history, read_jsonl(CHANGES_PATH))
     print(f"  rapport : {REPORT_PATH}")
-    return 1 if changed else 0
+    return 0
 
 
 def main() -> int:
